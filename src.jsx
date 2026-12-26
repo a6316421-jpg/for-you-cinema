@@ -3,28 +3,54 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
+const sections = [
+  { icon: "🎬", title: "الأفلام", desc: "أفلام عربية وأجنبية" },
+  { icon: "📺", title: "المسلسلات", desc: "مسلسلات متنوعة" },
+  { icon: "🍥", title: "الأنمي", desc: "عالم الأنمي" },
+  { icon: "⚽", title: "المباريات", desc: "جميع الرياضات" }
+];
+
 function App() {
+  const [search, setSearch] = React.useState("");
+
   return (
-    <main>
-      <header>
+    <main className="app">
+      <header className="header">
         <h1>𝑭𝒐𝒓 𝒀𝒐𝒖 🍿</h1>
-        <p>عالمك السينمائي يبدأ هنا</p>
+        <p>كل ما تحب مشاهدته في مكان واحد</p>
       </header>
 
       <section className="hero">
-        <h2>استمتع بوقتك</h2>
-        <p>أفلام ومسلسلات وأنمي في مكان واحد</p>
-        <button>استكشف الآن</button>
+        <span>WELCOME TO</span>
+        <h2>عالم الترفيه يبدأ هنا</h2>
+        <p>أفلام ومسلسلات وأنمي ومباريات</p>
       </section>
 
-      <h2>الأقسام</h2>
+      <input
+        className="search"
+        placeholder="ابحث عن قسم..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+
+      <h2 className="heading">استكشف الأقسام</h2>
+
       <section className="categories">
-        <div>🎬 الأفلام</div>
-        <div>📺 المسلسلات</div>
-        <div>🍥 الأنمي</div>
+        {sections
+          .filter((item) => item.title.includes(search))
+          .map((item) => (
+            <div className="category" key={item.title}>
+              <span>{item.icon}</span>
+              <h3>{item.title}</h3>
+              <p>{item.desc}</p>
+              <button onClick={() => alert("سيتم إضافة المحتوى قريباً")}>
+                استكشف الآن
+              </button>
+            </div>
+          ))}
       </section>
 
-      <footer>For You Cinema © 2026</footer>
+      <footer>𝑭𝒐𝒓 𝒀𝒐𝒖 © 2026</footer>
     </main>
   );
 }
