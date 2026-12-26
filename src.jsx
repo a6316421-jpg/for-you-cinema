@@ -20,30 +20,50 @@ function App() {
   const [movies, setMovies] = useState([]);
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("");
+  const [selectedMovie, setSelectedMovie] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     setLoading(true);
-    setError("");
 
-    const url = genre
-      ? `/api/movies?genre=${genre}`
-      : "/api/movies";
-
-    fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error();
+    fetch(genre ? `/api/movies?genre=${genre}` : "/api/movies")
+      .then(res => {
+        if (!res.ok) throw new Error("تعذر التحميل");
         return res.json();
       })
-      .then((data) => setMovies(data.results || []))
-      .catch(() => setError("تعذر تحميل الأفلام"))
+      .then(data => setMovies(data.results || []))
+      .catch(() => setMovies([]))
       .finally(() => setLoading(false));
   }, [genre]);
 
-  const filteredMovies = movies.filter((movie) =>
+  const openMovie = async (movie) => {
+    setSelectedMovie(movie);
+    setDetailsLoading(true);
+
+    try {
+      const response = await fetch(`/api/movies?id=${movie.id}`);
+      if (!response.ok) throw new Error();
+
+      const data = await response.json();
+      setSelectedMovie(data);
+    } catch {
+      setSelectedMovie(movie);
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
+
+  const filteredMovies = movies.filter(movie =>
     movie.title?.toLowerCase().includes(search.toLowerCase())
   );
+
+  const toggleFavorite = (id) => {
+    setFavorites(old =>
+      old.includes(id) ? old.filter(x => x !== id) : [...old, id]
+    );
+  };
 
   return (
     <main className="app">
@@ -61,29 +81,23 @@ function App() {
         className="search"
         placeholder="ابحث عن فيلم..."
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={e => setSearch(e.target.value)}
       />
 
       <h2 className="heading">التصنيفات 🎬</h2>
 
-      <div style={{
-        display: "flex",
-        gap: "10px",
-        overflowX: "auto",
-        padding: "10px 0 20px"
-      }}>
-        {genres.map((item) => (
+      <div style={{ display: "flex", gap: 10, overflowX: "auto", padding: "10px 0 20px" }}>
+        {genres.map(item => (
           <button
             key={item.id}
             onClick={() => setGenre(String(item.id))}
             style={{
               padding: "11px 18px",
               border: "1px solid #e50914",
-              borderRadius: "20px",
+              borderRadius: 20,
               background: genre === String(item.id) ? "#e50914" : "#191919",
               color: "white",
-              whiteSpace: "nowrap",
-              cursor: "pointer"
+              whiteSpace: "nowrap"
             }}
           >
             {item.name}
@@ -94,28 +108,99 @@ function App() {
       <h2 className="heading">الأفلام 🍿</h2>
 
       {loading && <p>جاري تحميل الأفلام...</p>}
-      {error && <p>{error}</p>}
 
       <section className="movies">
-        {filteredMovies.map((movie) => (
-          <article className="movie" key={movie.id}>
+        {filteredMovies.map(movie => (
+          <article
+            className="movie"
+            key={movie.id}
+            onClick={() => openMovie(movie)}
+            style={{ cursor: "pointer" }}
+          >
             <img
-              src={
-                movie.poster_path
-                  ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-                  : ""
-              }
+              src={movie.poster_path
+                ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+                : ""}
               alt={movie.title}
             />
             <h3>{movie.title}</h3>
-            <p>⭐ {movie.vote_average?.toFixed(1) || "غير متوفر"}</p>
-            <p>{movie.release_date || "غير متوفر"}</p>
+            <p>⭐ {movie.vote_average?.toFixed(1)}</p>
+            <p>{movie.release_date}</p>
+            <p style={{ color: "#e50914" }}>اضغط للتفاصيل</p>
           </article>
         ))}
       </section>
 
-      {!loading && !error && filteredMovies.length === 0 && (
-        <p>لا توجد أفلام مطابقة.</p>
+      {selectedMovie && (
+        <div
+          onClick={() => setSelectedMovie(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,.92)",
+            zIndex: 1000,
+            overflowY: "auto",
+            padding: 15
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              maxWidth: 650,
+              margin: "20px auto",
+              background: "#191919",
+              borderRadius: 15,
+              padding: 20,
+              color: "white"
+            }}
+          >
+            <button onClick={() => setSelectedMovie(null)}>
+              ✕ إغلاق
+            </button>
+
+            <img
+              src={selectedMovie.poster_path
+                ? `https://image.tmdb.org/t/p/w500${selectedMovie.poster_path}`
+                : ""}
+              style={{
+                width: "100%",
+                maxHeight: 400,
+                objectFit: "contain"
+              }}
+              alt={selectedMovie.title}
+            />
+
+            <h2>{selectedMovie.title}</h2>
+
+            {detailsLoading ? (
+              <p>جاري تحميل تفاصيل الفيلم...</p>
+            ) : (
+              <>
+                <p>⭐ التقييم: {selectedMovie.vote_average?.toFixed(1) || "غير متوفر"}</p>
+                <p>📅 تاريخ الإصدار: {selectedMovie.release_date || "غير متوفر"}</p>
+                <p>⏱️ مدة الفيلم: {selectedMovie.runtime ? `${selectedMovie.runtime} دقيقة` : "غير متوفرة"}</p>
+                <p>📖 قصة الفيلم:</p>
+                <p>{selectedMovie.overview || "لا توجد قصة متاحة."}</p>
+              </>
+            )}
+
+            <button
+              onClick={() => toggleFavorite(selectedMovie.id)}
+              style={{
+                background: "#e50914",
+                color: "white",
+                border: 0,
+                borderRadius: 8,
+                padding: 12,
+                marginTop: 15
+              }}
+            >
+              {favorites.includes(selectedMovie.id)
+                ? "★ إزالة من المفضلة"
+                : "☆ أضف إلى المفضلة"}
+            </button>
+          </div>
+        </div>
       )}
 
       <footer>For You Cinema © 2026</footer>
