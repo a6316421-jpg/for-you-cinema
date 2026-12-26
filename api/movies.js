@@ -1,30 +1,24 @@
-
 export default async function handler(req, res) {
   try {
     const key = process.env.TMDB_API_KEY;
 
     if (!key) {
-      return res.status(500).json({
-        error: "TMDB API key is missing"
-      });
+      return res.status(500).json({ error: "API key missing" });
     }
 
-    const response = await fetch(
-      `https://api.themoviedb.org/3/movie/popular?api_key=${key}&language=ar-SA&page=1`
-    );
+    const { genre, page = 1 } = req.query;
 
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error: "TMDB request failed"
-      });
+    let url = `https://api.themoviedb.org/3/movie/popular?api_key=${key}&language=ar-SA&page=${page}`;
+
+    if (genre) {
+      url = `https://api.themoviedb.org/3/discover/movie?api_key=${key}&language=ar-SA&with_genres=${genre}&page=${page}&sort_by=popularity.desc`;
     }
 
+    const response = await fetch(url);
     const data = await response.json();
 
-    return res.status(200).json(data);
+    return res.status(response.status).json(data);
   } catch (error) {
-    return res.status(500).json({
-      error: "Server error"
-    });
+    return res.status(500).json({ error: "Server error" });
   }
 }
