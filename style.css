@@ -5,63 +5,118 @@
 
 body {
   margin: 0;
-  background: #090909;
+  background: #080808;
   color: white;
   font-family: Arial, sans-serif;
 }
 
-main {
-  padding: 25px;
-  max-width: 1200px;
+.app {
+  max-width: 1250px;
   margin: auto;
-}
-
-header {
-  text-align: center;
   padding: 25px;
 }
 
-header h1 {
+.header {
+  text-align: center;
+  padding: 20px;
+}
+
+.header h1 {
   color: #e50914;
-  font-size: 38px;
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.header p {
+  color: #aaa;
 }
 
 .hero {
-  background: linear-gradient(120deg, #350609, #171717);
-  padding: 65px 25px;
-  border-radius: 18px;
+  background: linear-gradient(120deg, #51070c, #171717);
+  padding: 55px 25px;
   text-align: center;
+  border-radius: 18px;
+  margin-bottom: 25px;
 }
 
 .hero h2 {
   font-size: 32px;
 }
 
-button {
-  background: #e50914;
+.hero p {
+  color: #ddd;
+}
+
+.search {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #333;
+  border-radius: 10px;
+  background: #191919;
   color: white;
-  border: none;
-  padding: 14px 30px;
-  border-radius: 8px;
   font-size: 16px;
-  cursor: pointer;
+  margin: 15px 0 25px;
 }
 
-.categories {
+.heading {
+  margin: 25px 0;
+  border-right: 4px solid #e50914;
+  padding-right: 12px;
+}
+
+.movies {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 20px;
 }
 
-.categories div {
-  background: #1b1b1b;
-  padding: 30px 10px;
+.movie {
+  background: #171717;
   border-radius: 12px;
-  text-align: center;
+  overflow: hidden;
+  padding-bottom: 12px;
+  transition: transform 0.2s;
+}
+
+.movie:hover {
+  transform: translateY(-5px);
+}
+
+.movie img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.movie h3 {
+  font-size: 15px;
+  padding: 0 10px;
+}
+
+.movie p {
+  color: #bbb;
+  font-size: 13px;
+  padding: 0 10px;
 }
 
 footer {
   text-align: center;
-  color: #888;
+  color: #777;
   padding: 40px;
+}
+
+@media (max-width: 500px) {
+  .app {
+    padding: 15px;
+  }
+
+  .movies {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .hero h2 {
+    font-size: 25px;
+  }
 }
