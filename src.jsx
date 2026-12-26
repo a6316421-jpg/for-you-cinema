@@ -1,17 +1,28 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
-const sections = [
-  { icon: "🎬", title: "الأفلام", desc: "أفلام عربية وأجنبية" },
-  { icon: "📺", title: "المسلسلات", desc: "مسلسلات متنوعة" },
-  { icon: "🍥", title: "الأنمي", desc: "عالم الأنمي" },
-  { icon: "⚽", title: "المباريات", desc: "جميع الرياضات" }
-];
-
 function App() {
-  const [search, setSearch] = React.useState("");
+  const [movies, setMovies] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/movies")
+      .then((res) => {
+        if (!res.ok) throw new Error("تعذر تحميل الأفلام");
+        return res.json();
+      })
+      .then((data) => setMovies(data.results || []))
+      .catch(() => setError("تعذر تحميل الأفلام، حاول مرة أخرى"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filteredMovies = movies.filter((movie) =>
+    movie.title?.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <main className="app">
@@ -21,36 +32,45 @@ function App() {
       </header>
 
       <section className="hero">
-        <span>WELCOME TO</span>
-        <h2>عالم الترفيه يبدأ هنا</h2>
-        <p>أفلام ومسلسلات وأنمي ومباريات</p>
+        <h2>اكتشف عالم الأفلام</h2>
+        <p>استمتع باكتشاف أحدث وأشهر الأفلام</p>
       </section>
 
       <input
         className="search"
-        placeholder="ابحث عن قسم..."
+        placeholder="ابحث عن فيلم..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
 
-      <h2 className="heading">استكشف الأقسام</h2>
+      <h2 className="heading">الأفلام الشائعة 🎬</h2>
 
-      <section className="categories">
-        {sections
-          .filter((item) => item.title.includes(search))
-          .map((item) => (
-            <div className="category" key={item.title}>
-              <span>{item.icon}</span>
-              <h3>{item.title}</h3>
-              <p>{item.desc}</p>
-              <button onClick={() => alert("سيتم إضافة المحتوى قريباً")}>
-                استكشف الآن
-              </button>
-            </div>
-          ))}
+      {loading && <p>جاري تحميل الأفلام...</p>}
+      {error && <p>{error}</p>}
+
+      <section className="movies">
+        {filteredMovies.map((movie) => (
+          <article className="movie" key={movie.id}>
+            <img
+              src={
+                movie.poster_path
+                  ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+                  : ""
+              }
+              alt={movie.title}
+            />
+            <h3>{movie.title}</h3>
+            <p>⭐ {movie.vote_average?.toFixed(1) || "غير متوفر"}</p>
+            <p>{movie.release_date || "تاريخ غير متوفر"}</p>
+          </article>
+        ))}
       </section>
 
-      <footer>𝑭𝒐𝒓 𝒀𝒐𝒖 © 2026</footer>
+      {!loading && !error && filteredMovies.length === 0 && (
+        <p>لا توجد أفلام مطابقة للبحث.</p>
+      )}
+
+      <footer>For You Cinema © 2026</footer>
     </main>
   );
 }
