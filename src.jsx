@@ -22,15 +22,33 @@ function App() {
   const [genre, setGenre] = useState("");
   const [selectedMovie, setSelectedMovie] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
-  const [favorites, setFavorites] = useState([]);
+  const [showFavorites, setShowFavorites] = useState(false);
+
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("forYouFavorites")
+      ) || [];
+    } catch {
+      return [];
+    }
+  });
+
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "forYouFavorites",
+      JSON.stringify(favorites)
+    );
+  }, [favorites]);
 
   useEffect(() => {
     setLoading(true);
 
     fetch(genre ? `/api/movies?genre=${genre}` : "/api/movies")
       .then(res => {
-        if (!res.ok) throw new Error("تعذر التحميل");
+        if (!res.ok) throw new Error();
         return res.json();
       })
       .then(data => setMovies(data.results || []))
@@ -55,18 +73,28 @@ function App() {
     }
   };
 
-  const filteredMovies = movies.filter(movie =>
-    movie.title?.toLowerCase().includes(search.toLowerCase())
-  );
-
   const toggleFavorite = (id) => {
     setFavorites(old =>
-      old.includes(id) ? old.filter(x => x !== id) : [...old, id]
+      old.includes(id)
+        ? old.filter(x => x !== id)
+        : [...old, id]
     );
   };
 
+  const displayedMovies = movies.filter(movie => {
+    const matchesSearch = movie.title
+      ?.toLowerCase()
+      .includes(search.toLowerCase());
+
+    const matchesFavorite = !showFavorites ||
+      favorites.includes(movie.id);
+
+    return matchesSearch && matchesFavorite;
+  });
+
   return (
     <main className="app">
+
       <header className="header">
         <h1>𝑭𝒐𝒓 𝒀𝒐𝒖 🍿</h1>
         <p>عالم الأفلام بين يديك</p>
@@ -84,20 +112,47 @@ function App() {
         onChange={e => setSearch(e.target.value)}
       />
 
+      <button
+        onClick={() => setShowFavorites(!showFavorites)}
+        style={{
+          background: showFavorites ? "#e50914" : "#191919",
+          color: "white",
+          border: "1px solid #e50914",
+          padding: 12,
+          borderRadius: 10,
+          margin: "10px 0",
+          cursor: "pointer"
+        }}
+      >
+        ⭐ {showFavorites ? "عرض كل الأفلام" : "أفلامي المفضلة"}
+        {" "}({favorites.length})
+      </button>
+
       <h2 className="heading">التصنيفات 🎬</h2>
 
-      <div style={{ display: "flex", gap: 10, overflowX: "auto", padding: "10px 0 20px" }}>
+      <div style={{
+        display: "flex",
+        gap: 10,
+        overflowX: "auto",
+        padding: "10px 0 20px"
+      }}>
         {genres.map(item => (
           <button
             key={item.id}
-            onClick={() => setGenre(String(item.id))}
+            onClick={() => {
+              setGenre(String(item.id));
+              setShowFavorites(false);
+            }}
             style={{
               padding: "11px 18px",
               border: "1px solid #e50914",
               borderRadius: 20,
-              background: genre === String(item.id) ? "#e50914" : "#191919",
+              background: genre === String(item.id)
+                ? "#e50914"
+                : "#191919",
               color: "white",
-              whiteSpace: "nowrap"
+              whiteSpace: "nowrap",
+              cursor: "pointer"
             }}
           >
             {item.name}
@@ -105,12 +160,14 @@ function App() {
         ))}
       </div>
 
-      <h2 className="heading">الأفلام 🍿</h2>
+      <h2 className="heading">
+        {showFavorites ? "أفلامي المفضلة ⭐" : "الأفلام 🍿"}
+      </h2>
 
       {loading && <p>جاري تحميل الأفلام...</p>}
 
       <section className="movies">
-        {filteredMovies.map(movie => (
+        {displayedMovies.map(movie => (
           <article
             className="movie"
             key={movie.id}
@@ -130,6 +187,10 @@ function App() {
           </article>
         ))}
       </section>
+
+      {!loading && displayedMovies.length === 0 && (
+        <p>لا توجد أفلام هنا حاليًا.</p>
+      )}
 
       {selectedMovie && (
         <div
@@ -177,8 +238,8 @@ function App() {
             ) : (
               <>
                 <p>⭐ التقييم: {selectedMovie.vote_average?.toFixed(1) || "غير متوفر"}</p>
-                <p>📅 تاريخ الإصدار: {selectedMovie.release_date || "غير متوفر"}</p>
-                <p>⏱️ مدة الفيلم: {selectedMovie.runtime ? `${selectedMovie.runtime} دقيقة` : "غير متوفرة"}</p>
+                <p>📅 الإصدار: {selectedMovie.release_date || "غير متوفر"}</p>
+                <p>⏱️ المدة: {selectedMovie.runtime ? `${selectedMovie.runtime} دقيقة` : "غير متوفرة"}</p>
                 <p>📖 قصة الفيلم:</p>
                 <p>{selectedMovie.overview || "لا توجد قصة متاحة."}</p>
               </>
@@ -192,7 +253,8 @@ function App() {
                 border: 0,
                 borderRadius: 8,
                 padding: 12,
-                marginTop: 15
+                marginTop: 15,
+                cursor: "pointer"
               }}
             >
               {favorites.includes(selectedMovie.id)
@@ -204,6 +266,7 @@ function App() {
       )}
 
       <footer>For You Cinema © 2026</footer>
+
     </main>
   );
 }
